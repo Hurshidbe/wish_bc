@@ -1,0 +1,121 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String?
+  avatar       String?
+  password     String?
+  googleId     String?  @unique
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  wishlists    Wishlist[]
+  activityHistories ActivityHistory[]
+
+  @@index([email])
+}
+
+model Wishlist {
+  id          String    @id @default(uuid())
+  title       String
+  description String?
+  deadline    DateTime?
+  publicSlug  String   @unique @default(uuid())
+  isPublic    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  items       WishItem[]
+  activityHistories ActivityHistory[]
+
+  @@index([ownerId])
+  @@index([isPublic])
+}
+
+model WishItem {
+  id           String      @id @default(uuid())
+  name         String
+  description  String?
+  price        Float?
+  imageUrl     String?
+  productUrl   String?
+  productLink  String?
+  isAvailable  Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  wishlistId   String
+  wishlist     Wishlist    @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+
+  reservation  Reservation?
+  contributions Contribution[]
+  activityHistories ActivityHistory[]
+
+  @@index([wishlistId])
+  @@index([price])
+}
+
+model Reservation {
+  id         String   @id @default(uuid())
+  createdAt  DateTime @default(now())
+
+  itemId     String   @unique
+  item       WishItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  userId     String?
+
+  reserverName  String?
+
+  @@index([itemId])
+}
+
+model Contribution {
+  id        String   @id @default(uuid())
+  amount    Float
+  createdAt DateTime @default(now())
+
+  itemId    String
+  item      WishItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  userId    String?
+  
+  contributorName String?
+
+  @@index([itemId])
+}
+
+model ActivityHistory {
+  id                String    @id @default(uuid())
+  type              String?
+  userId            String
+  wishlistId        String
+  wishlistTitle     String?
+  wishlistOwnerName String?
+  itemId            String
+  itemName          String?
+  amount            Float?
+  createdAt         DateTime  @default(now())
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wishlist          Wishlist  @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+  item              WishItem  @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([wishlistId])
+  @@index([itemId])
+  @@index([createdAt])
+}
